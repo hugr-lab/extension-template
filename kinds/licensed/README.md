@@ -53,13 +53,14 @@ See the SDK's [README](https://github.com/hugr-lab/extension-ci-tools/blob/main/
 
 `.github/workflows/distribution.yml` checks the licence key, then builds every platform of DuckDB's
 matrix with hugr-lab's ci-tools on each push and pull request. On a `v*` tag it also publishes the
-builds to a kista channel, when the repository has the `KISTA_URL` variable. Configuration is in the
+builds into a kista tenant's catalogue, as the publisher's, when the repository has the `KISTA_URL`
+variable; the tenant's channels that follow the publisher place them. Configuration is in the
 repository's variables and secrets, never in the code:
 
 | Name | Kind | What |
 | --- | --- | --- |
 | `KISTA_URL` | variable | the kista's public URL, e.g. `https://kista.example.org` |
-| `KISTA_TENANT`, `KISTA_CHANNEL` | variables | where the builds go |
+| `KISTA_TENANT` | variable | the tenant whose catalogue the builds go into |
 | `KISTA_VISIBILITY` | variable | `private` (the default) or `public` |
 | `KISTA_ENVIRONMENT` | variable | the GitHub environment of the publish job, whose secret holds the key |
 | `KISTA_PUBLISHER_KEY` | secret | the publisher's private SSH key: each request is signed with it |
@@ -71,16 +72,19 @@ sign in to GitHub with one; kista holds only the public half. Once:
 d=$(mktemp -d)    # the key stays out of the repository
 ssh-keygen -t ed25519 -N '' -C waddle-ci -f "$d/publisher_key"
 
-# kista's administrator: the publisher, what it may publish, and the key's public half
+# kista's administrator: the publisher, what it may publish (the name, without a channel), the key's
+# public half, and each channel that takes its builds
 kista admin publisher add <tenant> <publisher>
-kista admin publisher license-keys <tenant> <publisher> on    # before its key: kista records the
-                                                              # build's licence keys (kista spec 0021)
-kista admin grant add <tenant> -principal publisher:<publisher> -verb publish -channel <channel> -extension waddle
+kista admin grant add <tenant> -principal publisher:<publisher> -verb publish -extension waddle
 kista admin publisher key add <tenant> <publisher> "$d/publisher_key.pub" -expires 365d
+kista admin channel follow <tenant>/<channel> publisher:<publisher>
+# the channel serves the extension's DuckDB version, registered on the server first (by the
+# server's administrator: kista admin version add v2.0.1 -kind release)
+kista admin channel versions <tenant>/<channel> -add v2.0.1
 
 # check the key and its grant: kista answers with the publisher and what it may publish
 KISTA_PUBLISHER_KEY="$d/publisher_key" python3 extension-ci-tools/scripts/kista_publish.py \
-  --url <kista URL> --tenant <tenant> --channel <channel> --check
+  --url <kista URL> --tenant <tenant> --name waddle --check
 
 # an environment only v* tags may deploy to, the key as its secret, and the variables
 gh api -X PUT repos/<owner>/<repo>/environments/release --input - \
@@ -90,7 +94,6 @@ gh secret set KISTA_PUBLISHER_KEY --env release < "$d/publisher_key"
 gh variable set KISTA_ENVIRONMENT --body release
 gh variable set KISTA_URL --body <kista URL>
 gh variable set KISTA_TENANT --body <tenant>
-gh variable set KISTA_CHANNEL --body <channel>
 rm -r "$d"
 ```
 
@@ -102,16 +105,20 @@ one, replace the secret, then remove the old one in kista.
 
 With Enterest, Enterest builds and publishes instead.
 
-kista checks each build and signs it with the channel's key: no signing key is needed in CI. wasm
+kista checks each build and records the licence keys it declares, as it does for every publisher's
+publications: nothing more is set for a licensed extension. Each channel that follows the publisher
+places the build (an `auto` follow after the channel's delay, a `manual` one when an administrator
+places it) and signs it with the channel's key: no signing key is needed in CI. The job summary says
+where each build was placed. The job succeeds even when no channel places a build
+(`placed in no channel yet` in the job summary: no channel follows the publisher, a `manual` follow,
+the channel's delay, or a DuckDB version the channel does not serve), so read the summary. wasm
 builds are skipped until kista takes them. See kista's
 [Publishing](https://hugr-lab.github.io/duckdb-extension-repository/publishing/) and
 [Licensing](https://hugr-lab.github.io/duckdb-extension-repository/licensing/) pages.
 
-The kista job also takes `catalogue: true` in place of `channel` (into the tenant's catalogue only,
-for the channels' rules to take, with a tenant-wide publish grant; a publisher with a hold publishes
-so), and `entry_summary` and `icon` (a square PNG of the repository, 64 to 512 pixels), which
-set the catalogue entry's summary and icon after its builds; see the fork's
-[KISTA.md](https://github.com/hugr-lab/extension-ci-tools/blob/main/KISTA.md).
+The kista job also takes `entry_summary` and `icon` (a square PNG of the repository, 64 to 512 pixels
+by default), which set the publisher's catalogue entry's summary and icon after its builds; see the
+fork's [KISTA.md](https://github.com/hugr-lab/extension-ci-tools/blob/main/KISTA.md).
 
 ## Installing from kista
 

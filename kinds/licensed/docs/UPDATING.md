@@ -15,8 +15,10 @@ that commit (or a newer one of the same line, at your risk), together with a for
 `kista/DUCKDB_PIN` names it; set the `duckdb` submodule's `branch` in `.gitmodules` to the line.
 Then `make`, `make test` and `make format-check`, and fix what the new DuckDB changed (below).
 
-A kista channel serves the DuckDB versions its administrator added: a new DuckDB version needs to be
-added there before its builds can be published.
+In kista, a new DuckDB version takes two steps before its builds are published and placed: the
+server's administrator registers it (`kista admin version add <version> -kind release`), and each
+channel that takes the extension serves it
+(`kista admin channel versions <tenant>/<channel> -add <version>`).
 
 # API changes
 DuckDB extensions built with this extension template are built against the internal C++ API of DuckDB. This API is not guaranteed to be stable.
