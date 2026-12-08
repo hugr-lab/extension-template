@@ -9,13 +9,14 @@ another DuckDB:
    in `extension-ci-tools`; set each submodule's `branch` in `.gitmodules` to that line.
 2. In `.github/workflows/distribution.yml`, set every `duckdb/extension-ci-tools/...@<commit>` and
    its `ci_tools_version:` to the new `extension-ci-tools` commit. The `_kista_publish.yml` pin is
-   hugr-lab/extension-ci-tools' and does not depend on DuckDB's version; when you move it, move the
-   commit in README.md's `kista_publish.py` download with it.
+   hugr-lab/extension-ci-tools' and does not depend on DuckDB's version; when you move it, move its
+   `ci_tools_version:` and the commit in README.md's `kista_publish.py` download with it.
 3. `make`, `make test` and `make format-check`: fix what the new DuckDB changed (below).
 
-kista takes builds of the DuckDB versions its administrator registered, and a channel places only
-builds of the versions it serves: a new DuckDB version needs both before its builds are published
-and placed.
+In kista, a new DuckDB version takes two steps before its builds are published and placed: the
+server's administrator registers it (`kista admin version add <version> -kind release`), and each
+channel that takes the extension serves it
+(`kista admin channel versions <tenant>/<channel> -add <version>`).
 
 # API changes
 DuckDB extensions built with this extension template are built against the internal C++ API of DuckDB. This API is not guaranteed to be stable.

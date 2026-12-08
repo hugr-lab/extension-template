@@ -78,6 +78,9 @@ kista admin publisher add <tenant> <publisher>
 kista admin grant add <tenant> -principal publisher:<publisher> -verb publish -extension waddle
 kista admin publisher key add <tenant> <publisher> "$d/publisher_key.pub" -expires 365d
 kista admin channel follow <tenant>/<channel> publisher:<publisher>
+# the channel serves the extension's DuckDB version, registered on the server first (by the
+# server's administrator: kista admin version add v2.0.1 -kind release)
+kista admin channel versions <tenant>/<channel> -add v2.0.1
 
 # check the key and its grant: kista answers with the publisher and what it may publish
 KISTA_PUBLISHER_KEY="$d/publisher_key" python3 extension-ci-tools/scripts/kista_publish.py \
@@ -106,7 +109,10 @@ kista checks each build and records the licence keys it declares, as it does for
 publications: nothing more is set for a licensed extension. Each channel that follows the publisher
 places the build (an `auto` follow after the channel's delay, a `manual` one when an administrator
 places it) and signs it with the channel's key: no signing key is needed in CI. The job summary says
-where each build was placed. wasm builds are skipped until kista takes them. See kista's
+where each build was placed. The job succeeds even when no channel places a build
+(`placed in no channel yet` in the job summary: no channel follows the publisher, a `manual` follow,
+the channel's delay, or a DuckDB version the channel does not serve), so read the summary. wasm
+builds are skipped until kista takes them. See kista's
 [Publishing](https://hugr-lab.github.io/duckdb-extension-repository/publishing/) and
 [Licensing](https://hugr-lab.github.io/duckdb-extension-repository/licensing/) pages.
 

@@ -60,6 +60,9 @@ kista admin publisher add <tenant> <publisher>
 kista admin grant add <tenant> -principal publisher:<publisher> -verb publish -extension waddle
 kista admin publisher key add <tenant> <publisher> "$d/publisher_key.pub" -expires 365d
 kista admin channel follow <tenant>/<channel> publisher:<publisher>
+# the channel serves the extension's DuckDB version, registered on the server first (by the
+# server's administrator: kista admin version add v2.0.1 -kind release)
+kista admin channel versions <tenant>/<channel> -add v2.0.1
 
 # check the key and its grant: kista answers with the publisher and what it may publish
 # the fork's publication script, at the commit distribution.yml pins (docs/UPDATING.md)
@@ -87,9 +90,11 @@ one, replace the secret, then remove the old one in kista.
 
 kista checks each build. Each channel that follows the publisher places it (an `auto` follow after
 the channel's delay, a `manual` one when an administrator places it) and signs it with the channel's
-key: no signing key is needed in CI. The job summary says where each build was placed. wasm builds
-are skipped until kista takes them. See kista's
-[Publishing](https://hugr-lab.github.io/duckdb-extension-repository/publishing/) page.
+key: no signing key is needed in CI. The job summary says where each build was placed. The job
+succeeds even when no channel places a build (`placed in no channel yet` in the job summary: no
+channel follows the publisher, a `manual` follow, the channel's delay, or a DuckDB version the
+channel does not serve), so read the summary. wasm builds are skipped until kista takes them. See
+kista's [Publishing](https://hugr-lab.github.io/duckdb-extension-repository/publishing/) page.
 
 The kista job also takes `entry_summary` and `icon` (a square PNG of the repository, 64 to 512 pixels
 by default), which set the publisher's catalogue entry's summary and icon after its builds; see the
@@ -97,7 +102,10 @@ fork's [KISTA.md](https://github.com/hugr-lab/extension-ci-tools/blob/main/KISTA
 
 To publish to DuckDB's community repository as well, submit the extension as the
 [community extensions](https://github.com/duckdb/community-extensions) repository describes: it
-builds this repository the same way.
+builds this repository the same way. A kista channel that mirrors the community may then already
+have a rule naming `upstream:community` for `waddle`, and a follow never takes over a name that has a
+rule: a channel administrator gives the name to the publisher with
+`kista admin channel source <tenant>/<channel> waddle -set publisher:<publisher> -mode auto`.
 
 ## Installing from kista
 

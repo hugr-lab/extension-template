@@ -12,6 +12,11 @@
 # Each copy is bootstrapped and built (make release). kista runs on 127.0.0.1 with profile dev, a
 # signed channel acme/prod that follows the publisher ci, and one dual listener: https for the
 # publication API (a CA of its own), and plain http for DuckDB, which then needs no httpfs.
+#
+# The copies' builds identify DuckDB by its commit: without DUCKDB_VERSION, DuckDB 2.0's CMake names
+# itself v2.0.0-devN and writes the commit's source id in the footer, which kista registers as a dev
+# version. So the template's CI covers the dev naming only; the distribution workflow's builds are
+# of the release, v2.0.1 (DUCKDB_VERSION from the duckdb submodule's tag), registered -kind release.
 set -euo pipefail
 
 if [ $# -ne 6 ]; then
