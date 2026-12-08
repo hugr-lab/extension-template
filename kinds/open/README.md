@@ -67,7 +67,7 @@ kista admin channel versions <tenant>/<channel> -add v2.0.1
 # check the key and its grant: kista answers with the publisher and what it may publish
 # the fork's publication script, at the commit distribution.yml pins (docs/UPDATING.md)
 curl -fsSLo "$d/kista_publish.py" \
-  https://raw.githubusercontent.com/hugr-lab/extension-ci-tools/9ce396613cbfb170bcd6dd772df334ee82a8c46b/scripts/kista_publish.py
+  https://raw.githubusercontent.com/hugr-lab/extension-ci-tools/a1fed0a7a464525cbbd4da53f0b3b4e7790d6065/scripts/kista_publish.py
 KISTA_PUBLISHER_KEY="$d/publisher_key" python3 "$d/kista_publish.py" \
   --url <kista URL> --tenant <tenant> --name waddle --check
 
