@@ -43,10 +43,10 @@ jobs:
     name: Publish to kista
     needs: build
     if: startsWith(github.ref, 'refs/tags/v') && vars.KISTA_URL != ''
-    uses: hugr-lab/extension-ci-tools/.github/workflows/_kista_publish.yml@9ce396613cbfb170bcd6dd772df334ee82a8c46b # kista sdk-v0.3.0, catalogue publication
+    uses: hugr-lab/extension-ci-tools/.github/workflows/_kista_publish.yml@a1fed0a7a464525cbbd4da53f0b3b4e7790d6065 # kista sdk-v0.3.0, catalogue publication, wasm_threads with shared memory
     with:
       extension_name: waddle
-      ci_tools_version: 9ce396613cbfb170bcd6dd772df334ee82a8c46b
+      ci_tools_version: a1fed0a7a464525cbbd4da53f0b3b4e7790d6065
       kista_url: ${{ vars.KISTA_URL }}
       tenant: ${{ vars.KISTA_TENANT }}
       visibility: ${{ vars.KISTA_VISIBILITY || 'private' }}
