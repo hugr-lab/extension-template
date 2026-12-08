@@ -13,8 +13,9 @@ another DuckDB:
    commit in README.md's `kista_publish.py` download with it.
 3. `make`, `make test` and `make format-check`: fix what the new DuckDB changed (below).
 
-A kista channel serves the DuckDB versions its administrator added: a new DuckDB version needs to be
-added there before its builds can be published.
+kista takes builds of the DuckDB versions its administrator registered, and a channel places only
+builds of the versions it serves: a new DuckDB version needs both before its builds are published
+and placed.
 
 # API changes
 DuckDB extensions built with this extension template are built against the internal C++ API of DuckDB. This API is not guaranteed to be stable.
