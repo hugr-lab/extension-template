@@ -18,7 +18,7 @@ concurrency:
 env:
   # the kista the copies are published to: a commit of hugr-lab/duckdb-extension-repository's main
   # (not KISTA_*: kista refuses an environment variable of its prefix that is not a setting)
-  TEMPLATE_KISTA_COMMIT: 0357561976fc754e2d14768c624a67fb887d2a5b
+  TEMPLATE_KISTA_COMMIT: fe6e841c68a66add95e09e4f3d1d0714cc3e31ec
 
 jobs:
   bootstrap:
