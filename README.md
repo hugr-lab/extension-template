@@ -2,9 +2,9 @@
 
 DuckDB's [extension template](https://github.com/duckdb/extension-template) (C++, built against
 DuckDB 2.0) with [kista](https://github.com/hugr-lab/duckdb-extension-repository)'s developer kit:
-publication into a kista tenant's catalogue from CI (the channels that follow the publisher place
-the builds), and for a licensed extension, the kista C++ SDK. The design is kista's spec 0022
-(`specs/0022-developer-kit/spec.md` there).
+publication into a kista tenant's catalogue from CI (the channels that follow the tenant's own
+source place the builds), and for a licensed extension, the kista C++ SDK. The design is kista's
+spec 0022 (`specs/0022-developer-kit/spec.md` there).
 
 ## Two kinds of extension
 

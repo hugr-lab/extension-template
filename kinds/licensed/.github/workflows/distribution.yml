@@ -1,7 +1,7 @@
 # Builds waddle, a licensed extension, for every platform with hugr-lab/extension-ci-tools (DuckDB's
 # ci-tools with the kista SDK), and on a v* tag publishes the builds into a kista tenant's catalogue
-# when the repository's KISTA_URL variable is set: the tenant's channels that follow the publisher
-# place them.
+# when the repository's KISTA_URL variable is set: the tenant's channels that follow the tenant's
+# own source place them.
 #
 # The fork's commit is every hugr-lab/extension-ci-tools @<commit> and ci_tools_version below, and the
 # extension-ci-tools submodule's: move them together (docs/UPDATING.md). DuckDB is the duckdb
@@ -52,9 +52,10 @@ jobs:
       extension_name: waddle
       format_checks: 'format;tidy'
 
-  # Each build goes into the tenant's catalogue as it is, as the publisher's: kista checks it, and
-  # each channel that follows the publisher places it, signed with the channel's own key. Each
-  # request is signed with the publisher's SSH key, the KISTA_PUBLISHER_KEY secret (README.md).
+  # Each build goes into the tenant's catalogue as it is, as the tenant's own source's: kista checks
+  # it, and each channel that follows the tenant's own source places it, signed with the channel's
+  # own key. Each request is signed with one of the tenant's publisher keys, an SSH key, the
+  # KISTA_PUBLISHER_KEY secret (README.md).
   kista:
     name: Publish to kista
     needs: build
