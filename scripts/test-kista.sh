@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # The template's end-to-end check: publishes a built open and a built licensed copy into a kista
 # tenant's catalogue with hugr-lab/extension-ci-tools' kista_publish.py, as _kista_publish.yml
-# does: signed with a publisher key (kista spec 0023), as the publisher's builds (kista specs 0033
-# and 0053), each entry with a summary and the licensed one with an icon (kista spec 0036). A
-# channel that follows the publisher places both at their arrival, which the job summary says;
-# then DuckDB, the one the copies were built with, installs and loads both from the channel.
+# does: signed with one of the tenant's publisher keys (kista specs 0023 and 0053), as the tenant's
+# own source's builds (tenant:<tenant>, kista specs 0033 and 0053), each entry with a summary and
+# the licensed one with an icon (kista spec 0036). A channel that follows the tenant's own source
+# places both at their arrival, which the job summary says; then DuckDB, the one the copies were
+# built with, installs and loads both from the channel.
 # Removed by bootstrap.sh.
 #
 #   scripts/test-kista.sh <kista binary> <open copy> <open name> <licensed copy> <licensed name> <work dir>
 #
 # Each copy is bootstrapped and built (make release). kista runs on 127.0.0.1 with profile dev, a
-# signed channel acme/prod that follows the publisher ci, and one dual listener: https for the
-# publication API (a CA of its own), and plain http for DuckDB, which then needs no httpfs.
+# signed channel acme/prod that follows the tenant's own source, tenant:acme, a publisher key of the
+# tenant, and one dual listener: https for the publication API (a CA of its own), and plain http for
+# DuckDB, which then needs no httpfs.
 #
 # The copies' builds identify DuckDB by its commit: without DUCKDB_VERSION, DuckDB 2.0's CMake names
 # itself v2.0.0-devN and writes the commit's source id in the footer, which kista registers as a dev
@@ -80,16 +82,15 @@ ka channel create acme/prod -kind signed >/dev/null
 ka key add acme/prod -signer file:prod.pem -active >/dev/null
 ka version add "$duckdb_version" -kind "$version_kind" >/dev/null
 ka channel versions acme/prod -add "$duckdb_version" >/dev/null
-ka publisher add acme ci >/dev/null
-# the catalogue takes a grant on the name without a channel
-ka grant add acme -principal publisher:ci -verb publish -extension "$open_name" >/dev/null
-ka grant add acme -principal publisher:ci -verb publish -extension "$lic_name" >/dev/null
-# the channel places the publisher's builds at their arrival (auto, a follow's default; no delay set)
-ka channel follow acme/prod publisher:ci >/dev/null
-# the publisher's key, as a developer makes it; the script takes the file's path
+# the channel places the tenant's builds at their arrival (auto, a follow's default; no delay set):
+# a test kista's channel; a production channel follows in manual mode
+ka channel follow acme/prod tenant:acme >/dev/null
+# one of the tenant's publisher keys, as a developer makes it; the script takes the file's path. A
+# key holds no grant: it publishes every name of the tenant, as the tenant's own source
 mkdir -m 700 "$work/publisher"
 ssh-keygen -q -t ed25519 -N '' -C ci -f "$work/publisher/key"
-ka publisher key add acme ci "$work/publisher/key.pub" -expires 1d >/dev/null
+ka tenant publisher-key add acme "$work/publisher/key.pub" -expires 1d >/dev/null
+fingerprint=$(ssh-keygen -lf "$work/publisher/key.pub" | awk '{print $2}')
 public_key=$(ka wellknown acme/prod | python3 -c 'import json, sys; print(json.load(sys.stdin)["signature_keys"][0], end="")')
 
 "$kista" serve -config "$work/kista.yaml" >"$work/serve.log" 2>&1 &
@@ -104,10 +105,11 @@ curl -sf "http://127.0.0.1:$port/readyz" >/dev/null || { cat "$work/serve.log" >
 publish() { SSL_CERT_FILE=$work/ca.pem KISTA_PUBLISHER_KEY=$work/publisher/key python3 "$lic/extension-ci-tools/scripts/kista_publish.py" \
 	--url "https://127.0.0.1:$port" --tenant acme "$@"; }
 
-# the key and its grants, as _kista_publish.yml checks them first
+# the key, as _kista_publish.yml checks it first: kista answers the tenant's own source and the key
 for name in "$open_name" "$lic_name"; do
 	who=$(publish --name="$name" --check)
-	[[ $who == *'"publisher":"ci"'* ]] || { echo "test-kista: the key's check did not name the publisher: $who" >&2; exit 1; }
+	[[ $who == *'"source":"tenant:acme"'* && $who == *"\"fingerprint\":\"$fingerprint\""* ]] ||
+		{ echo "test-kista: the key's check did not name the tenant's source and the key ($fingerprint): $who" >&2; exit 1; }
 done
 
 # the licensed entry's icon: a 64x64 PNG of the chunks kista takes
@@ -135,7 +137,8 @@ for ext in "$open_ext" "$lic_ext"; do
 	fi
 	publish "${entry[@]}" --visibility public --name "$name" --postfix="" --summary "$work/summary.md" "$work/artifacts"
 done
-# the job summary says where kista placed each build: in the channel that follows the publisher
+# the job summary says where kista placed each build: in the channel that follows the tenant's own
+# source
 for name in "$open_name" "$lic_name"; do
 	grep -F "| $name |" "$work/summary.md" | grep -qF "| published; placed in prod (active) |" || {
 		echo "test-kista: the job summary does not place $name in prod:" >&2
@@ -146,10 +149,10 @@ done
 
 # the entries' metadata, as kista keeps it
 icon_sha=$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$work/icon.png")
-meta=$(ka catalogue meta acme publisher:ci "$open_name")
+meta=$(ka catalogue meta acme tenant:acme "$open_name")
 [[ $meta == *"summary: The open waddle"* && $meta == *"icon: -"* ]] ||
 	{ echo "test-kista: $open_name's entry: $meta" >&2; exit 1; }
-meta=$(ka catalogue meta acme publisher:ci "$lic_name")
+meta=$(ka catalogue meta acme tenant:acme "$lic_name")
 [[ $meta == *"summary: The licensed waddle"* && $meta == *"icon: $icon_sha 64x64"* ]] ||
 	{ echo "test-kista: $lic_name's entry: $meta" >&2; exit 1; }
 
